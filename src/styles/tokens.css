@@ -1,0 +1,51 @@
+/* =====================================================================
+   Design tokens — the ONLY place for palette, type and rhythm values.
+   Replace this block to re-skin the site for another business.
+   ===================================================================== */
+:root {
+  /* palette (profile: light engineering hero, graphite chapters) */
+  --c-paper: #f2f2ef;
+  --c-paper-2: #e7e7e2;
+  --c-ink: #17191d;
+  --c-ink-2: #4a4f58;
+  --c-graphite: #171c25;
+  --c-raised: #27303e;
+  --c-raised-2: #313b4b;
+  --c-on-dark: #f5f7fc;
+  --c-on-dark-2: #b7c4d6;
+  --c-line-dark: rgba(183, 196, 214, 0.18);
+  --c-line-light: rgba(23, 25, 29, 0.14);
+  --c-accent: #4690ff;
+  --c-danger: #ff6b5f;
+  --c-danger-ink: #b42318;
+  --c-ok: #3ccf8e;
+  --c-ok-ink: #167a4c;
+
+  /* type */
+  --f-display: 'Oswald Variable', 'Oswald', 'Arial Narrow', sans-serif;
+  --f-text: 'Manrope Variable', 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --t-hero: clamp(2.125rem, 1.2rem + 4.2vw, 5.25rem);   /* 34 → 84px */
+  --t-h2: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+  --t-h3: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
+  --t-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);    /* 17 → 20px */
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+  --lh-tight: 1.02;
+  --lh-head: 1.12;
+  --lh-body: 1.58;
+
+  /* rhythm: 4/8/12/16/24/32/48/64/96 */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  --gutter: clamp(16px, 4vw, 48px);
+  --maxw: 1280px;
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+
+  --focus-ring: 0 0 0 3px var(--c-paper), 0 0 0 5px var(--c-accent);
+  --focus-ring-dark: 0 0 0 3px var(--c-graphite), 0 0 0 5px var(--c-accent);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

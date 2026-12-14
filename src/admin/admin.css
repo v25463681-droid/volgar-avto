@@ -1,0 +1,11 @@
+/* Cabinet shell: only page-level sizing; components style themselves. */
+body.admin { margin: 0; min-height: 100vh; }
+body.admin #root { height: 100vh; }
+@media (max-width: 760px) {
+  /* Stack the navigation above content on phones. */
+  body.admin #root { height: auto; }
+  body.admin .astryx-layout { flex-direction: column !important; height: auto !important; }
+  body.admin .astryx-layout-panel { width: 100% !important; max-width: none !important; }
+}
+.admin-thumb { width: 120px; height: 90px; object-fit: cover; border-radius: var(--radius-medium, 8px); display: block; background: var(--color-background-muted, #eee); }
+.admin-bays { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--spacing-4, 16px); align-items: start; }
