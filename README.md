@@ -233,3 +233,13 @@ node scripts/import-2gis.mjs data/volgar-avto.2gis.json
 - **Навыки (Skills):** `service-site-director` в окружении отсутствует, поэтому не читался. Другие навыки не загружались.
 - **MCP:** только встроенный браузер Claude (`Claude_Browser`). Через него шла вся проверка в браузере: preview_start, navigate, screenshot, find, javascript_tool и resize_window.
 - **Supabase MCP** недоступен и не вызывался. Astryx MCP не вызывался: документация читалась через CLI (`astryx component`, `docs`, `init`, `theme add`, `doctor`), плюс WebSearch и WebFetch по публичной документации.
+
+## Публикация (GitHub Pages + Supabase), 15.12.2026
+
+- Сайт: https://v25463681-droid.github.io/volgar-avto/ · кабинет: https://v25463681-droid.github.io/volgar-avto/admin
+- Репозиторий: https://github.com/v25463681-droid/volgar-avto (публичный). Каждый push в main → тесты → сборка → публикация ([.github/workflows/pages.yml](.github/workflows/pages.yml)).
+- База: Supabase-проект koooezjwlpxtapbjefiy. Создана одним файлом [supabase/deploy-all.sql](supabase/deploy-all.sql) (пересборка: scripts/build-sql-bundle.ps1) в SQL Editor. Данные загружены scripts/publish-data.ps1 (пароль вводится вручную, не хранится).
+- Переменные репозитория (Settings → Variables): VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY (publishable key), VITE_STUDIO_SLUG=volgar-avto. Ключ service_role/secret нигде не используется.
+- GitHub Pages не умеет перенаправлять адреса, поэтому /book, /booking/..., /admin отдаются через 404.html (копия index.html): страница работает, но HTTP-статус 404.
+- Проверено на опубликованном сайте: главная с услугами и 12 фото из Supabase Storage, /book → слоты 09:00–21:00, запись создана на «Подъёмник 1» и отменена клиентом. Вход в кабинет на опубликованном сайте не проверялся (пароль у владельца).
+- Новая миграция → добавить файл в supabase/migrations/, выполнить его в SQL Editor, пересобрать deploy-all.sql.
