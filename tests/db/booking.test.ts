@@ -25,7 +25,9 @@ function futureWeekday(isoDow: number, minAhead = 7): string {
   return d.toISOString().slice(0, 10);
 }
 const MON = futureWeekday(1);
-const SAT = futureWeekday(6);
+// 14+ days ahead: the multi-day job runs Sat→Mon, and that Monday must never be MON
+// (MON is 7–13 days ahead and is filled by the earlier tests).
+const SAT = futureWeekday(6, 14);
 const at = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00+03:00`).toISOString(); // Europe/Moscow, no DST
 
 const client = (overrides: Record<string, unknown> = {}) => ({
