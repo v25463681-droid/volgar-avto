@@ -1,6 +1,7 @@
 // LOCAL backend that speaks the subset of the Supabase HTTP API the app uses:
 //   POST /rest/v1/rpc/:fn                 (PostgREST RPC)
-//   POST /auth/v1/token?grant_type=password|refresh_token, GET /auth/v1/user, POST /auth/v1/logout
+//   POST /auth/v1/token?grant_type=password|refresh_token, GET|PUT /auth/v1/user, POST /auth/v1/logout
+//   POST /auth/v1/recover + GET /auth/v1/verify (password reset; the "email" is printed to the log)
 //   POST|PUT /storage/v1/object/:bucket/:path, DELETE /storage/v1/object/:bucket,
 //   GET /storage/v1/object/public/:bucket/:path
 // The SQL it executes is the same migrations that deploy to Supabase, so the
@@ -73,6 +74,8 @@ if (env.LOCAL_OWNER_EMAIL && env.LOCAL_OWNER_PASSWORD) {
   console.log(`local owner account ready: ${env.LOCAL_OWNER_EMAIL} (password in .env.local)`);
 }
 const refreshTokens = new Map(); // token -> user
+const recoveryTokens = new Map(); // token -> { user, exp } (one-time, 1 hour)
+const RECOVERY_TTL = 3600;
 
 function session(user) {
   const now = Math.floor(Date.now() / 1000);
@@ -169,6 +172,45 @@ const server = http.createServer(async (req, res) => {
       const who = requester(req);
       if (who.role !== 'authenticated') return send(res, 401, { code: 401, error_code: 'bad_jwt', msg: 'invalid JWT' });
       return send(res, 200, { id: who.claims.sub, email: who.claims.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} });
+    }
+    if (path === '/auth/v1/user' && req.method === 'PUT') {
+      const who = requester(req);
+      if (who.role !== 'authenticated') return send(res, 401, { code: 401, error_code: 'bad_jwt', msg: 'invalid JWT' });
+      const body = JSON.parse((await readBody(req, 64 * 1024)).toString() || '{}');
+      if (typeof body.password === 'string') {
+        if (body.password.length < 6) return send(res, 422, { code: 422, error_code: 'weak_password', msg: 'Password should be at least 6 characters.' });
+        if (await verifyUser(db, who.claims.email, body.password)) {
+          return send(res, 422, { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' });
+        }
+        await db.query(`update auth.users set encrypted_password = extensions.crypt($2, extensions.gen_salt('bf')) where id = $1`, [who.claims.sub, body.password]);
+        console.log(`password changed: ${who.claims.email}`);
+      }
+      return send(res, 200, { id: who.claims.sub, email: who.claims.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} });
+    }
+    if (path === '/auth/v1/recover' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req, 64 * 1024)).toString() || '{}');
+      const email = String(body.email || '').toLowerCase().trim();
+      const r = await db.query(`select id, email from auth.users where email = $1`, [email]);
+      // Same answer whether or not the address exists (no account enumeration).
+      if (r.rows[0]) {
+        const token = randomBytes(24).toString('hex');
+        recoveryTokens.set(token, { user: r.rows[0], exp: Date.now() / 1000 + RECOVERY_TTL });
+        const redirect = url.searchParams.get('redirect_to') || body.redirect_to || 'http://localhost:5173/admin';
+        const link = `http://127.0.0.1:${PORT}/auth/v1/verify?token=${token}&type=recovery&redirect_to=${encodeURIComponent(redirect)}`;
+        console.log(`[local mail] password reset for ${email}: ${link}`);
+        writeFileSync(join(root, '.local', 'outbox.log'), `${new Date().toISOString()} ${email} ${link}\n`, { flag: 'a' });
+      }
+      return send(res, 200, {});
+    }
+    if (path === '/auth/v1/verify' && req.method === 'GET') {
+      const redirect = url.searchParams.get('redirect_to') || 'http://localhost:5173/admin';
+      const t = recoveryTokens.get(url.searchParams.get('token') || '');
+      recoveryTokens.delete(url.searchParams.get('token') || '');
+      const frag = !t || t.exp < Date.now() / 1000 || url.searchParams.get('type') !== 'recovery'
+        ? 'error=access_denied&error_code=otp_expired&error_description=' + encodeURIComponent('Email link is invalid or has expired')
+        : (() => { const s = session(t.user); return `access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=${s.expires_in}&refresh_token=${s.refresh_token}&token_type=bearer&type=recovery`; })();
+      res.writeHead(303, { location: `${redirect}#${frag}` });
+      return res.end();
     }
     if (path === '/auth/v1/logout' && req.method === 'POST') return send(res, 204, {});
     // --- Storage -----------------------------------------------------

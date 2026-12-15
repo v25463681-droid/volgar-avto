@@ -15,9 +15,9 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Selector } from '@astryxdesign/core/Selector';
 import { CalendarDots, ListBullets, Wrench, Clock, TextAa, Images, SignOut, ArrowSquareOut } from '@phosphor-icons/react';
 import { themes, defaultThemeSlug } from '../astryx-themes';
-import { supabase } from '../lib/api';
+import { supabase, authLinkType } from '../lib/api';
 import { ownerApi } from './ownerApi';
-import { Login } from './Login';
+import { Login, SetNewPassword } from './Login';
 import { SchedulePage } from './SchedulePage';
 import { BookingsPage } from './BookingsPage';
 import { ServicesPage } from './ServicesPage';
@@ -38,17 +38,25 @@ const NAV = [
 
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  // Opened from the reset e-mail: ask for a new password before showing the cabinet.
+  const [recovery, setRecovery] = useState(() => authLinkType === 'recovery' || new URLSearchParams(location.search).has('reset'));
   useEffect(() => {
     document.body.className = 'admin';
     document.title = 'Кабинет студии';
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovery(true);
+      setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
   return (
     <Theme theme={themes[defaultThemeSlug]} mode="light">
-      {session === undefined ? null : session ? <Cabinet email={session.user.email ?? ''} /> : <Login />}
+      {session === undefined ? null
+        : !session ? <Login />
+        : recovery ? <SetNewPassword email={session.user.email ?? ''} onDone={() => { setRecovery(false); history.replaceState(null, '', siteHref('admin')); }} />
+        : <Cabinet email={session.user.email ?? ''} />}
     </Theme>
   );
 }

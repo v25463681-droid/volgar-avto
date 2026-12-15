@@ -2,6 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { config } from './config';
 
+// Read the auth result in the URL before supabase-js consumes and clears it:
+// a password-reset link lands with "#...type=recovery" or with "#error_code=otp_expired".
+const authHash = new URLSearchParams(typeof location === 'undefined' ? '' : location.hash.slice(1));
+export const authLinkType = authHash.get('type');           // 'recovery' after a reset link
+export const authLinkError = authHash.get('error_code');    // e.g. 'otp_expired'
+
 export const supabase = createClient(config.VITE_SUPABASE_URL, config.VITE_SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'studio-owner-auth' },
 });
